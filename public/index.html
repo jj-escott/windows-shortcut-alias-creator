@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Shortcut Creator</title>
+  <!-- Google Fonts: Inter and Outfit -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
+  
+  <style>
+    :root {
+      --bg-gradient-start: #0a0d16;
+      --bg-gradient-end: #141125;
+      --card-bg: rgba(22, 24, 38, 0.6);
+      --card-border: rgba(255, 255, 255, 0.08);
+      --text-main: #f3f4f6;
+      --text-muted: #9ca3af;
+      --primary: #8b5cf6;
+      --primary-hover: #7c3aed;
+      --primary-glow: rgba(139, 92, 246, 0.3);
+      --accent: #ec4899;
+      --accent-glow: rgba(236, 72, 153, 0.2);
+      --success: #10b981;
+      --warning: #f59e0b;
+      --error: #ef4444;
+      --font-display: 'Outfit', 'Inter', sans-serif;
+      --font-body: 'Inter', sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+    }
+
+    body {
+      background: linear-gradient(135deg, var(--bg-gradient-start), var(--bg-gradient-end));
+      color: var(--text-main);
+      font-family: var(--font-body);
+      min-height: 100vh;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      overflow-x: hidden;
+      position: relative;
+    }
+
+    /* Ambient background glows */
+    .glow-blob {
+      position: absolute;
+      width: 400px;
+      height: 400px;
+      border-radius: 50%;
+      filter: blur(100px);
+      z-index: 0;
+      opacity: 0.15;
+      pointer-events: none;
+    }
+    
+    .blob-1 {
+      background: var(--primary);
+      top: -100px;
+      left: -100px;
+      animation: float 15s infinite alternate;
+    }
+
+    .blob-2 {
+      background: var(--accent);
+      bottom: -150px;
+      right: -100px;
+      animation: float 20s infinite alternate-reverse;
+    }
+
+    @keyframes float {
+      0% { transform: translate(0, 0) scale(1); }
+      100% { transform: translate(40px, 60px) scale(1.1); }
+    }
+
+    /* Main Container */
+    .container {
+      width: 100%;
+      max-width: 640px;
+      margin: 20px;
+      z-index: 10;
+      perspective: 1000px;
+    }
+
+    .card {
+      background: var(--card-bg);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid var(--card-border);
+      border-radius: 24px;
+      padding: 40px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.4), 
+                  inset 0 1px 0 rgba(255, 255, 255, 0.1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Card header */
+    .header {
+      text-align: center;
+      margin-bottom: 35px;
+    }
+
+    .logo-container {
+      display: inline-flex;
+      justify-content: center;
+      align-items: center;
+      width: 60px;
+      height: 60px;
+      border-radius: 18px;
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      margin-bottom: 15px;
+      box-shadow: 0 8px 24px var(--primary-glow);
+    }
+
+    .logo-icon {
+      font-size: 28px;
+      color: white;
+    }
+
+    h1 {
+      font-family: var(--font-display);
+      font-size: 32px;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+      background: linear-gradient(to right, #ffffff, #d8b4fe, #f472b6);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      margin-bottom: 8px;
+    }
+
+    .subtitle {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    /* Form Fields */
+    .form-group {
+      margin-bottom: 24px;
+      position: relative;
+    }
+
+    .label-container {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 8px;
+    }
+
+    label {
+      font-size: 13px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.8px;
+      color: var(--text-muted);
+    }
+
+    .input-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+    }
+
+    .input-wrapper input {
+      width: 100%;
+      padding: 16px 20px;
+      padding-right: 50px;
+      background: rgba(10, 10, 18, 0.5);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 14px;
+      color: var(--text-main);
+      font-family: var(--font-body);
+      font-size: 15px;
+      outline: none;
+    }
+
+    .input-wrapper input:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 4px var(--primary-glow);
+      background: rgba(10, 10, 18, 0.8);
+    }
+
+    /* Clipboard Badge */
+    .badge {
+      font-size: 11px;
+      padding: 4px 10px;
+      border-radius: 20px;
+      font-weight: 600;
+      letter-spacing: 0.3px;
+    }
+    
+    .badge-info {
+      background: rgba(139, 92, 246, 0.15);
+      color: #c084fc;
+      border: 1px solid rgba(139, 92, 246, 0.3);
+    }
+
+    .badge-warning {
+      background: rgba(245, 158, 11, 0.15);
+      color: #fbbf24;
+      border: 1px solid rgba(245, 158, 11, 0.3);
+      display: none;
+      animation: pulse-warn 2s infinite alternate;
+    }
+
+    @keyframes pulse-warn {
+      0% { box-shadow: 0 0 0 0 rgba(245, 158, 11, 0.2); }
+      100% { box-shadow: 0 0 0 6px rgba(245, 158, 11, 0); }
+    }
+
+    .input-action-btn {
+      position: absolute;
+      right: 12px;
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      cursor: pointer;
+      padding: 8px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .input-action-btn:hover {
+      color: var(--text-main);
+      background: rgba(255, 255, 255, 0.05);
+    }
+
+    .input-action-btn svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    /* Alert / Warning message */
+    .warning-text {
+      font-size: 12px;
+      color: #fbbf24;
+      margin-top: 8px;
+      display: none;
+      align-items: center;
+      gap: 6px;
+    }
+
+    /* Launcher Select Grid */
+    .launcher-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 10px;
+    }
+
+    .launcher-card {
+      background: rgba(10, 10, 18, 0.4);
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      border-radius: 14px;
+      padding: 16px;
+      text-align: center;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      user-select: none;
+    }
+
+    .launcher-card:hover {
+      border-color: rgba(255, 255, 255, 0.15);
+      background: rgba(10, 10, 18, 0.6);
+      transform: translateY(-2px);
+    }
+
+    .launcher-card.selected {
+      border-color: var(--primary);
+      background: rgba(139, 92, 246, 0.08);
+      box-shadow: 0 4px 20px rgba(139, 92, 246, 0.15);
+    }
+
+    .launcher-card input[type="radio"] {
+      display: none;
+    }
+
+    .launcher-icon {
+      font-size: 24px;
+      height: 24px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .launcher-title {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--text-main);
+    }
+
+    .launcher-meta {
+      font-size: 10px;
+      color: var(--text-muted);
+    }
+
+    /* Dropdowns and Custom Path Inputs */
+    .extra-launcher-select, .custom-path-wrapper {
+      margin-top: 16px;
+      display: none;
+      animation: slideDown 0.3s ease-out forwards;
+    }
+
+    @keyframes slideDown {
+      from { opacity: 0; transform: translateY(-8px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    select {
+      width: 100%;
+      padding: 14px 20px;
+      background: rgba(10, 10, 18, 0.8);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 12px;
+      color: var(--text-main);
+      outline: none;
+      appearance: none;
+      cursor: pointer;
+      font-family: var(--font-body);
+      font-size: 14px;
+    }
+
+    select:focus {
+      border-color: var(--primary);
+      box-shadow: 0 0 0 3px var(--primary-glow);
+    }
+
+    .select-wrapper {
+      position: relative;
+    }
+
+    .select-wrapper::after {
+      content: '▼';
+      font-size: 10px;
+      color: var(--text-muted);
+      position: absolute;
+      right: 20px;
+      top: 50%;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+
+    /* Actions Section */
+    .actions {
+      display: flex;
+      gap: 14px;
+      margin-top: 35px;
+    }
+
+    button.btn {
+      flex: 1;
+      padding: 16px 24px;
+      border-radius: 14px;
+      font-family: var(--font-body);
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      border: none;
+    }
+
+    button.btn-primary {
+      background: linear-gradient(135deg, var(--primary), var(--accent));
+      color: white;
+      box-shadow: 0 8px 30px var(--primary-glow);
+    }
+
+    button.btn-primary:hover {
+      box-shadow: 0 8px 30px rgba(139, 92, 246, 0.5);
+      transform: translateY(-1px);
+    }
+
+    button.btn-primary:active {
+      transform: translateY(1px);
+    }
+
+    button.btn-secondary {
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    button.btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.1);
+      color: white;
+    }
+
+    /* Loading Spinner */
+    .spinner {
+      width: 18px;
+      height: 18px;
+      border: 2px solid rgba(255, 255, 255, 0.3);
+      border-radius: 50%;
+      border-top-color: white;
+      animation: spin 0.8s linear infinite;
+      display: none;
+    }
+
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+
+    /* Success Overlays */
+    .success-overlay {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      background: var(--bg-gradient-start);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      z-index: 100;
+      opacity: 0;
+      pointer-events: none;
+      border-radius: 24px;
+    }
+
+    .success-overlay.show {
+      opacity: 1;
+      pointer-events: auto;
+    }
+
+    .checkmark-circle {
+      width: 80px;
+      height: 80px;
+      border-radius: 50%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(16, 185, 129, 0.1);
+      border: 2px solid var(--success);
+      margin-bottom: 24px;
+      box-shadow: 0 0 30px rgba(16, 185, 129, 0.3);
+      transform: scale(0.5);
+      opacity: 0;
+    }
+
+    .success-overlay.show .checkmark-circle {
+      transform: scale(1);
+      opacity: 1;
+      transition: all 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+    .checkmark-icon {
+      color: var(--success);
+      font-size: 40px;
+      font-weight: bold;
+    }
+
+    .success-title {
+      font-family: var(--font-display);
+      font-size: 24px;
+      font-weight: 700;
+      margin-bottom: 8px;
+      color: white;
+    }
+
+    .success-msg {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+  </style>
+</head>
+<body>
+
+  <!-- Ambient Glows -->
+  <div class="glow-blob blob-1"></div>
+  <div class="glow-blob blob-2"></div>
+
+  <div class="container">
+    <div class="card">
+      
+      <!-- Success Screen -->
+      <div id="successOverlay" class="success-overlay">
+        <div class="checkmark-circle">
+          <div class="checkmark-icon">✓</div>
+        </div>
+        <div class="success-title">Shortcut Created!</div>
+        <div id="successMsg" class="success-msg">Closing the program...</div>
+      </div>
+
+      <!-- Main Header -->
+      <div class="header">
+        <div class="logo-container">
+          <span class="logo-icon">✦</span>
+        </div>
+        <h1>Shortcut Portal</h1>
+        <div class="subtitle">Quickly register custom Run dialog commands</div>
+      </div>
+
+      <!-- Form -->
+      <form id="shortcutForm">
+        
+        <!-- Shortcut Alias / Name -->
+        <div class="form-group">
+          <div class="label-container">
+            <label for="shortcutName">Shortcut Alias</label>
+            <span id="overwriteBadge" class="badge badge-warning">Overwrite Warning</span>
+          </div>
+          <div class="input-wrapper">
+            <input type="text" id="shortcutName" placeholder="e.g. maps, keep, docs" required autocomplete="off" autofocus>
+            <button type="button" class="input-action-btn" id="clearNameBtn" title="Clear">
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+          <div id="warningMsg" class="warning-text">
+            <span>⚠️</span> This will overwrite your existing shortcut (<span id="existingNameSpan"></span>.lnk).
+          </div>
+        </div>
+
+        <!-- Target Path or URL -->
+        <div class="form-group">
+          <div class="label-container">
+            <label for="targetPath">Target URL or Path</label>
+            <span id="clipboardBadge" class="badge badge-info" style="display:none;">Autofilled from Clipboard</span>
+          </div>
+          <div class="input-wrapper">
+            <input type="text" id="targetPath" placeholder="https://... or C:\Folder" required autocomplete="off">
+            <button type="button" class="input-action-btn" id="pasteBtn" title="Paste from Clipboard">
+              <!-- Clipboard Icon -->
+              <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
+              </svg>
+            </button>
+          </div>
+        </div>
+
+        <!-- Launcher Option Grid -->
+        <div class="form-group">
+          <div class="label-container">
+            <label>Launcher / Target Executable</label>
+          </div>
+          
+          <div class="launcher-grid">
+            <!-- Chrome Card -->
+            <div class="launcher-card selected" data-value="chrome">
+              <input type="radio" name="launcher" value="chrome" checked>
+              <div class="launcher-icon">🌐</div>
+              <div class="launcher-title">Chrome</div>
+              <div class="launcher-meta">Default Browser</div>
+            </div>
+
+            <!-- Edge Card -->
+            <div class="launcher-card" data-value="edge">
+              <input type="radio" name="launcher" value="edge">
+              <div class="launcher-icon">🎨</div>
+              <div class="launcher-title">Edge</div>
+              <div class="launcher-meta">Secondary Browser</div>
+            </div>
+
+            <!-- Direct / System Default Card -->
+            <div class="launcher-card" data-value="direct">
+              <input type="radio" name="launcher" value="direct">
+              <div class="launcher-icon">📂</div>
+              <div class="launcher-title">Direct Path</div>
+              <div class="launcher-meta">Folder, File, or Protocol</div>
+            </div>
+            
+            <!-- Scanned / Saved Executables -->
+            <div class="launcher-card" data-value="existing">
+              <input type="radio" name="launcher" value="existing">
+              <div class="launcher-icon">🚀</div>
+              <div class="launcher-title">System App</div>
+              <div class="launcher-meta">Scanned Launcher</div>
+            </div>
+
+            <!-- Custom Executable Card -->
+            <div class="launcher-card" data-value="custom" style="grid-column: span 2;">
+              <input type="radio" name="launcher" value="custom">
+              <div class="launcher-icon">⚙️</div>
+              <div class="launcher-title">Custom Executable</div>
+              <div class="launcher-meta">Enter executable path...</div>
+            </div>
+          </div>
+
+          <!-- Existing Launchers Dropdown -->
+          <div id="existingLaunchersWrapper" class="extra-launcher-select">
+            <div class="select-wrapper">
+              <select id="existingLaunchersSelect">
+                <option value="" disabled selected>Select a launcher found in your shortcuts...</option>
+              </select>
+            </div>
+          </div>
+
+          <!-- Custom Launcher Path Input -->
+          <div id="customLauncherWrapper" class="custom-path-wrapper">
+            <div class="input-wrapper">
+              <input type="text" id="customLauncherPath" placeholder="C:\Program Files\...\app.exe">
+            </div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="actions">
+          <button type="button" class="btn btn-secondary" id="cancelBtn">Cancel & Close</button>
+          <button type="submit" class="btn btn-primary" id="createBtn">
+            <span class="spinner" id="createSpinner"></span>
+            <span>Create Shortcut</span>
+          </button>
+        </div>
+
+      </form>
+    </div>
+  </div>
+
+  <script>
+    let existingAliases = [];
+    let scannedLaunchers = [];
+
+    // Elements
+    const form = document.getElementById('shortcutForm');
+    const shortcutNameInput = document.getElementById('shortcutName');
+    const targetPathInput = document.getElementById('targetPath');
+    const clipboardBadge = document.getElementById('clipboardBadge');
+    const overwriteBadge = document.getElementById('overwriteBadge');
+    const warningMsg = document.getElementById('warningMsg');
+    const existingNameSpan = document.getElementById('existingNameSpan');
+    
+    const launcherCards = document.querySelectorAll('.launcher-card');
+    const existingLaunchersWrapper = document.getElementById('existingLaunchersWrapper');
+    const existingLaunchersSelect = document.getElementById('existingLaunchersSelect');
+    const customLauncherWrapper = document.getElementById('customLauncherWrapper');
+    const customLauncherPath = document.getElementById('customLauncherPath');
+    
+    const cancelBtn = document.getElementById('cancelBtn');
+    const createBtn = document.getElementById('createBtn');
+    const createSpinner = document.getElementById('createSpinner');
+    const pasteBtn = document.getElementById('pasteBtn');
+    const clearNameBtn = document.getElementById('clearNameBtn');
+    
+    const successOverlay = document.getElementById('successOverlay');
+    const successMsg = document.getElementById('successMsg');
+
+    // On Load
+    window.addEventListener('DOMContentLoaded', () => {
+      fetchClipboard();
+      fetchLaunchersAndAliases();
+    });
+
+    // Fetch and populate launchers and existing shortcuts
+    async function fetchLaunchersAndAliases() {
+      try {
+        const response = await fetch('/api/launchers');
+        if (!response.ok) throw new Error('Failed to fetch data');
+        const data = await response.json();
+        
+        existingAliases = data.existingAliases || [];
+        scannedLaunchers = data.launchers || [];
+
+        // Exclude Chrome and Edge from "Other/System" options to avoid duplication
+        const filterPaths = [
+          'c:\\program files\\google\\chrome\\application\\chrome.exe',
+          'c:\\program files (x86)\\microsoft\\edge\\application\\msedge.exe'
+        ];
+        
+        const filteredLaunchers = scannedLaunchers.filter(l => 
+          !filterPaths.includes(l.path.toLowerCase())
+        );
+
+        // Populate system launchers select
+        filteredLaunchers.forEach(l => {
+          const opt = document.createElement('option');
+          opt.value = l.path;
+          opt.textContent = `${l.name} (${l.count} shortcut${l.count > 1 ? 's' : ''})`;
+          existingLaunchersSelect.appendChild(opt);
+        });
+
+        // If no extra launchers found, disable or remove the launcher card
+        if (filteredLaunchers.length === 0) {
+          const systemCard = document.querySelector('.launcher-card[data-value="existing"]');
+          if (systemCard) {
+            systemCard.style.opacity = '0.4';
+            systemCard.style.pointerEvents = 'none';
+            systemCard.title = 'No other launchers found in existing shortcuts';
+          }
+        }
+      } catch (err) {
+        console.error('Error fetching launchers:', err);
+      }
+    }
+
+    // Helper to programmatically select a launcher card and sync UI state
+    function selectLauncher(val) {
+      const card = document.querySelector(`.launcher-card[data-value="${val}"]`);
+      if (!card) return;
+      launcherCards.forEach(c => c.classList.remove('selected'));
+      card.classList.add('selected');
+      const radio = card.querySelector('input[type="radio"]');
+      if (radio) radio.checked = true;
+
+      if (val === 'existing') {
+        existingLaunchersWrapper.style.display = 'block';
+        customLauncherWrapper.style.display = 'none';
+        customLauncherPath.required = false;
+      } else if (val === 'custom') {
+        existingLaunchersWrapper.style.display = 'none';
+        customLauncherWrapper.style.display = 'block';
+        customLauncherPath.required = true;
+        customLauncherPath.focus();
+      } else {
+        existingLaunchersWrapper.style.display = 'none';
+        customLauncherWrapper.style.display = 'none';
+        customLauncherPath.required = false;
+      }
+    }
+
+    // Detect whether clipboard text is a URL or local/UNC file/folder path
+    function classifyTarget(text) {
+      const trimmed = (text || '').trim();
+      const isUrl = /^(https?|ftp):\/\/[^\s/$.?#].[^\s]*$/i.test(trimmed);
+      const isFilePath = /^[a-zA-Z]:\\[^\/:\*\?"<>\|]*$/.test(trimmed) || trimmed.startsWith('\\\\');
+      return { trimmed, isUrl, isFilePath };
+    }
+
+    // Auto-detect & auto-populate URL/Path from clipboard
+    async function fetchClipboard() {
+      try {
+        const response = await fetch('/api/clipboard');
+        if (!response.ok) throw new Error();
+        const data = await response.json();
+        const { trimmed: text, isUrl, isFilePath } = classifyTarget(data.text);
+        
+        if (text && (isUrl || isFilePath)) {
+          targetPathInput.value = text;
+          clipboardBadge.style.display = 'inline-block';
+          
+          if (isUrl) {
+            selectLauncher('chrome');
+            // Try to infer a nice short name for the URL
+            try {
+              const url = new URL(text);
+              let hostname = url.hostname.replace('www.', '');
+              let namePart = hostname.split('.')[0];
+              if (namePart && namePart.length > 1) {
+                shortcutNameInput.value = namePart.toLowerCase();
+                checkAliasConflict(namePart.toLowerCase());
+              }
+            } catch(e) {}
+          } else if (isFilePath) {
+            selectLauncher('direct');
+            // Get folder or file name
+            const parts = text.split('\\');
+            const folderName = parts[parts.length - 1] || parts[parts.length - 2];
+            if (folderName) {
+              shortcutNameInput.value = folderName.toLowerCase();
+              checkAliasConflict(folderName.toLowerCase());
+            }
+          }
+        }
+      } catch (err) {
+        console.error('Failed to auto-paste clipboard:', err);
+      }
+    }
+
+    // Clipboard manual paste button
+    pasteBtn.addEventListener('click', async () => {
+      try {
+        const response = await fetch('/api/clipboard');
+        const data = await response.json();
+        if (data.text) {
+          const { trimmed, isUrl, isFilePath } = classifyTarget(data.text);
+          targetPathInput.value = trimmed;
+          clipboardBadge.style.display = 'inline-block';
+          clipboardBadge.textContent = 'Pasted from Clipboard';
+          if (isFilePath) {
+            selectLauncher('direct');
+          } else if (isUrl) {
+            selectLauncher('chrome');
+          }
+        }
+      } catch(e) {
+        alert('Could not read clipboard from backend.');
+      }
+    });
+
+    // Check alias conflict in real-time
+    shortcutNameInput.addEventListener('input', (e) => {
+      // Sanitize input (alphanumeric and hyphens/underscores/dots only, convert to lowercase)
+      let cleaned = e.target.value.toLowerCase().replace(/[^a-z0-9\-_.]/g, '');
+      e.target.value = cleaned;
+      checkAliasConflict(cleaned);
+    });
+
+    function checkAliasConflict(alias) {
+      if (existingAliases.includes(alias.trim().toLowerCase())) {
+        overwriteBadge.style.display = 'inline-block';
+        warningMsg.style.display = 'flex';
+        existingNameSpan.textContent = alias;
+      } else {
+        overwriteBadge.style.display = 'none';
+        warningMsg.style.display = 'none';
+      }
+    }
+
+    clearNameBtn.addEventListener('click', () => {
+      shortcutNameInput.value = '';
+      checkAliasConflict('');
+      shortcutNameInput.focus();
+    });
+
+    // Radio Card UI selection logic
+    launcherCards.forEach(card => {
+      card.addEventListener('click', () => {
+        selectLauncher(card.dataset.value);
+      });
+    });
+
+    // Shutdown/Cancel logic
+    cancelBtn.addEventListener('click', async () => {
+      try {
+        await fetch('/api/shutdown', { method: 'POST' });
+      } catch(e) {}
+      window.close();
+      document.body.innerHTML = '<div style="text-align:center; margin-top:20vh; font-family:sans-serif; color:#9ca3af;"><h2>Utility Closed</h2><p>You can close this browser tab.</p></div>';
+    });
+
+    // Form submission logic
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      
+      const name = shortcutNameInput.value.trim();
+      const target = targetPathInput.value.trim();
+      
+      const selectedRadio = document.querySelector('input[name="launcher"]:checked');
+      const launcherVal = selectedRadio ? selectedRadio.value : 'chrome';
+      
+      let finalLauncher = launcherVal;
+      let customPath = '';
+      
+      if (launcherVal === 'existing') {
+        finalLauncher = 'custom';
+        customPath = existingLaunchersSelect.value;
+        if (!customPath) {
+          alert('Please select a system launcher from the dropdown list.');
+          existingLaunchersSelect.focus();
+          return;
+        }
+      } else if (launcherVal === 'custom') {
+        finalLauncher = 'custom';
+        customPath = customLauncherPath.value.trim();
+        if (!customPath) {
+          alert('Please enter a custom launcher executable path.');
+          customLauncherPath.focus();
+          return;
+        }
+      }
+      
+      // Disable buttons and show loading spinner
+      createBtn.disabled = true;
+      cancelBtn.disabled = true;
+      createSpinner.style.display = 'inline-block';
+      
+      try {
+        const response = await fetch('/api/create', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            name: name,
+            target: target,
+            launcher: finalLauncher,
+            customLauncher: customPath
+          })
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok && data.success) {
+          // Play success state
+          successMsg.textContent = `Shortcut "${name}.lnk" created! Closing portal...`;
+          successOverlay.classList.add('show');
+          
+          setTimeout(() => {
+            window.close();
+            // Fallback content in case window.close is blocked by browser security
+            document.body.innerHTML = `<div style="text-align:center; margin-top:20vh; font-family:sans-serif; color:#34d399;"><h2>✓ Shortcut Created!</h2><p>Saved to C:\\_LOCALdata\\shortcuts\\${name}.lnk</p><p style="color:#9ca3af; margin-top:10px;">You can now close this browser tab.</p></div>`;
+          }, 1500);
+        } else {
+          throw new Error(data.error || 'Server error creating shortcut.');
+        }
+      } catch (err) {
+        alert('Error: ' + err.message);
+        createBtn.disabled = false;
+        cancelBtn.disabled = false;
+        createSpinner.style.display = 'none';
+      }
+    });
+  </script>
+</body>
+</html>
