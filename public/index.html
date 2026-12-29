@@ -1009,7 +1009,18 @@
       } catch {}
       const isDrivePath = /^[a-z]:\\/i.test(trimmed) &&
         !/[<>:"|?*\u0000-\u001f]/.test(trimmed.slice(3));
-      const isUncPath = /^\\\\[^\\]+\\[^\\]+(?:\\[^<>:"|?*\u0000-\u001f]+)*\\?$/.test(trimmed);
+      let isUncPath = false;
+      if (trimmed.startsWith('\\\\')) {
+        const uncParts = trimmed.split('\\');
+        // "\\server\share" -> ["", "", "server", "share"]
+        // "\\server\share\" -> ["", "", "server", "share", ""]
+        const hasRequiredParts = uncParts.length >= 4 && uncParts[2] && uncParts[3];
+        const hasOnlyOptionalTrailingEmpty = uncParts.length === 4 || (uncParts.length > 4 && uncParts[uncParts.length - 1] === '');
+        if (hasRequiredParts && hasOnlyOptionalTrailingEmpty) {
+          const pathSegments = uncParts.slice(2, uncParts[uncParts.length - 1] === '' ? -1 : undefined);
+          isUncPath = pathSegments.every(segment => segment && !/[<>:"|?*\u0000-\u001f]/.test(segment));
+        }
+      }
       const isFilePath = isDrivePath || isUncPath;
       return { trimmed, isUrl, isFilePath };
     }
