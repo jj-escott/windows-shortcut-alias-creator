@@ -2,14 +2,19 @@ const http = require('http');
 const fs = require('fs');
 const path = require('path');
 const { spawn } = require('child_process');
+const crypto = require('crypto');
+const shortcutService = require('./shortcut-service');
 
 const PORT = 3344;
 const PUBLIC_DIR = path.join(__dirname, 'public');
+const API_TOKEN = crypto.randomBytes(32).toString('hex');
+const MAX_BODY_BYTES = 16 * 1024;
+const ALLOWED_ORIGINS = new Set([
+  `http://localhost:${PORT}`,
+  `http://127.0.0.1:${PORT}`
+]);
 
-// Ensure public directory exists
-if (!fs.existsSync(PUBLIC_DIR)) {
-  fs.mkdirSync(PUBLIC_DIR, { recursive: true });
-}
+fs.mkdirSync(PUBLIC_DIR, { recursive: true });
 
 // Idle timeout management (auto-shutdown if inactive for 3 minutes)
 let idleTimer;
@@ -21,226 +26,142 @@ function resetIdleTimer() {
   }, 180000); // 3 minutes
 }
 
-// Helper to run PowerShell commands safely via stdin
-function runPowerShell(script) {
+function sendJson(res, status, data) {
+  res.writeHead(status, { 'Content-Type': 'application/json; charset=utf-8' });
+  res.end(JSON.stringify(data));
+}
+
+function sendServiceError(res, error) {
+  const status = Number.isInteger(error.status) ? error.status : 500;
+  const payload = { error: error.message };
+  if (error.requiresOverwrite) payload.requiresOverwrite = true;
+  sendJson(res, status, payload);
+}
+
+function isAuthorized(req) {
+  const origin = req.headers.origin;
+  const token = req.headers['x-shortcut-token'];
+  if ((origin && !ALLOWED_ORIGINS.has(origin)) || typeof token !== 'string') return false;
+  const expected = Buffer.from(API_TOKEN);
+  const provided = Buffer.from(token);
+  return expected.length === provided.length && crypto.timingSafeEqual(expected, provided);
+}
+
+function readJsonBody(req) {
   return new Promise((resolve, reject) => {
-    const ps = spawn('powershell.exe', ['-NoProfile', '-Command', '-']);
-    let stdout = '';
-    let stderr = '';
-    
-    ps.stdout.on('data', (data) => { stdout += data.toString(); });
-    ps.stderr.on('data', (data) => { stderr += data.toString(); });
-    
-    ps.on('close', (code) => {
-      if (code === 0) {
-        resolve(stdout.trim());
-      } else {
-        reject(new Error(stderr || `PowerShell exited with code ${code}`));
+    const chunks = [];
+    let size = 0;
+    let tooLarge = false;
+    req.on('data', chunk => {
+      if (tooLarge) return;
+      size += chunk.length;
+      if (size > MAX_BODY_BYTES) {
+        tooLarge = true;
+        reject(Object.assign(new Error('Request body is too large.'), { status: 413 }));
+        return;
+      }
+      chunks.push(chunk);
+    });
+    req.on('end', () => {
+      if (tooLarge) return;
+      try {
+        resolve(JSON.parse(Buffer.concat(chunks).toString('utf8')));
+      } catch {
+        reject(Object.assign(new Error('Invalid JSON payload.'), { status: 400 }));
       }
     });
-    
-    ps.stdin.write(script);
-    ps.stdin.end();
+    req.on('error', err => {
+      if (!tooLarge) reject(err);
+    });
   });
-}
-
-// Read the clipboard content using PowerShell
-function getClipboard() {
-  return runPowerShell('Get-Clipboard');
-}
-
-// Scan the C:\_LOCALdata\shortcuts folder for unique launchers and list of aliases
-function getLaunchers() {
-  const script = `
-    $sh = New-Object -ComObject WScript.Shell
-    Get-ChildItem "C:\\_LOCALdata\\shortcuts\\*.lnk" | ForEach-Object {
-      try {
-        $shortcut = $sh.CreateShortcut($_.FullName)
-        [PSCustomObject]@{
-          Name = $_.Name
-          Target = $shortcut.TargetPath
-          Arguments = $shortcut.Arguments
-        }
-      } catch {}
-    } | ConvertTo-Json -Compress
-  `;
-  
-  return runPowerShell(script).then(output => {
-    if (!output) return { launchers: [], existingAliases: [] };
-    try {
-      const raw = JSON.parse(output);
-      const list = Array.isArray(raw) ? raw : [raw];
-      
-      const counts = {};
-      list.forEach(item => {
-        const target = item.Target || '';
-        // Only count executable files as launchers
-        if (target.toLowerCase().endsWith('.exe')) {
-          counts[target] = (counts[target] || 0) + 1;
-        }
-      });
-      
-      // Map to sorted list
-      const launchers = Object.keys(counts).map(targetPath => {
-        const parts = targetPath.split('\\');
-        const fileName = parts[parts.length - 1];
-        return {
-          path: targetPath,
-          name: fileName,
-          count: counts[targetPath]
-        };
-      }).sort((a, b) => b.count - a.count);
-
-      // Get list of existing aliases without extension, in lowercase
-      const existingAliases = list.map(item => {
-        const name = item.Name || '';
-        return name.toLowerCase().endsWith('.lnk') ? name.slice(0, -4).toLowerCase() : name.toLowerCase();
-      }).filter(Boolean);
-
-      return {
-        launchers,
-        existingAliases
-      };
-    } catch (e) {
-      console.error('Error parsing JSON from launchers scan:', e);
-      return { launchers: [], existingAliases: [] };
-    }
-  });
-}
-
-// Escape a value safely as a PowerShell single-quoted literal
-// (JSON.stringify escapes backslashes as \\ and uses double quotes, which
-// PowerShell interprets literally as double backslashes and expands $vars.)
-function psString(value) {
-  return `'${String(value ?? '').replace(/'/g, "''")}'`;
-}
-
-// Create a Windows Shortcut (.lnk)
-function createShortcut(name, targetPath, launcherPath, argumentsString) {
-  let shortcutName = name.endsWith('.lnk') ? name : `${name}.lnk`;
-  let shortcutFile = path.join('C:\\_LOCALdata\\shortcuts', shortcutName);
-  
-  const script = `
-    $sh = New-Object -ComObject WScript.Shell
-    $lnk = $sh.CreateShortcut(${psString(shortcutFile)})
-    ${launcherPath ? `
-      $lnk.TargetPath = ${psString(launcherPath)}
-      $lnk.Arguments = ${psString(argumentsString)}
-    ` : `
-      $lnk.TargetPath = ${psString(targetPath)}
-    `}
-    $lnk.Save()
-  `;
-  
-  return runPowerShell(script);
 }
 
 const server = http.createServer((req, res) => {
   resetIdleTimer();
-  
-  // Enable CORS
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type');
-  
-  if (req.method === 'OPTIONS') {
-    res.writeHead(200);
-    res.end();
-    return;
-  }
-  
+
   if (req.method === 'GET' && req.url === '/') {
     fs.readFile(path.join(PUBLIC_DIR, 'index.html'), (err, content) => {
       if (err) {
         res.writeHead(500, { 'Content-Type': 'text/plain' });
         res.end('Error loading index.html');
       } else {
-        res.writeHead(200, { 'Content-Type': 'text/html' });
-        res.end(content);
-      }
-    });
-  } else if (req.method === 'GET' && req.url === '/api/clipboard') {
-    getClipboard().then(text => {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ text }));
-    }).catch(err => {
-      res.writeHead(500, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: err.message }));
-    });
-  } else if (req.method === 'GET' && req.url === '/api/launchers') {
-    getLaunchers().then(data => {
-      res.writeHead(200, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify(data));
-    }).catch(err => {
-      res.writeHead(500, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: err.message }));
-    });
-  } else if (req.method === 'POST' && req.url === '/api/create') {
-    let body = '';
-    req.on('data', chunk => { body += chunk.toString(); });
-    req.on('end', () => {
-      try {
-        const data = JSON.parse(body);
-        const { name, target, launcher, customLauncher } = data;
-        
-        if (!name || !target) {
-          res.writeHead(400, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: 'Name and target path/URL are required.' }));
-          return;
-        }
-        
-        let launcherPath = null;
-        let argumentsString = null;
-        
-        if (launcher === 'chrome') {
-          launcherPath = 'C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe';
-          argumentsString = target;
-        } else if (launcher === 'edge') {
-          launcherPath = 'C:\\Program Files (x86)\\Microsoft\\Edge\\Application\\msedge.exe';
-          argumentsString = target;
-        } else if (launcher === 'custom') {
-          launcherPath = customLauncher;
-          argumentsString = target;
-        } else {
-          // direct launch: target is TargetPath itself
-          launcherPath = null;
-          argumentsString = null;
-        }
-        
-        createShortcut(name, target, launcherPath, argumentsString).then(() => {
-          res.writeHead(200, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ success: true }));
-          
-          // Shut down the server shortly after successful creation
-          setTimeout(() => {
-            console.log(`Shortcut "${name}" created successfully. Shutting down...`);
-            process.exit(0);
-          }, 1500);
-        }).catch(err => {
-          res.writeHead(500, { 'Content-Type': 'application/json' });
-          res.end(JSON.stringify({ error: err.message }));
+        const html = content.toString('utf8').replace('__SHORTCUT_API_TOKEN__', API_TOKEN);
+        res.writeHead(200, {
+          'Content-Type': 'text/html; charset=utf-8',
+          'Cache-Control': 'no-store',
+          'X-Content-Type-Options': 'nosniff',
+          'X-Frame-Options': 'DENY',
+          'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; connect-src 'self'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'"
         });
-      } catch (e) {
-        res.writeHead(400, { 'Content-Type': 'application/json' });
-        res.end(JSON.stringify({ error: 'Invalid JSON payload' }));
+        res.end(html);
       }
     });
-  } else if (req.method === 'POST' && req.url === '/api/shutdown') {
-    res.writeHead(200, { 'Content-Type': 'application/json' });
-    res.end(JSON.stringify({ success: true }));
+    return;
+  }
+
+  if (!req.url || !req.url.startsWith('/api/')) {
+    res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+    res.end('Not Found');
+    return;
+  }
+  if (!isAuthorized(req)) {
+    sendJson(res, 403, { error: 'Request is not authorized.' });
+    return;
+  }
+
+  if (req.method === 'GET' && req.url === '/api/clipboard') {
+    shortcutService.getClipboard().then(text => sendJson(res, 200, { text }))
+      .catch(err => sendServiceError(res, err));
+    return;
+  }
+  if (req.method === 'GET' && req.url === '/api/launchers') {
+    shortcutService.getShortcutInventory().then(data => sendJson(res, 200, data))
+      .catch(err => sendServiceError(res, err));
+    return;
+  }
+  if (req.method === 'POST' && req.url === '/api/create') {
+    readJsonBody(req).then(data => {
+      shortcutService.createShortcut(data).then(({ name }) => {
+        sendJson(res, 200, { success: true });
+        setTimeout(() => {
+          console.log(`Shortcut "${name}" created successfully. Shutting down...`);
+          process.exit(0);
+        }, 1500);
+      }).catch(err => sendServiceError(res, err));
+    }).catch(err => sendServiceError(res, err));
+    return;
+  }
+  if (req.method === 'POST' && req.url === '/api/rename') {
+    readJsonBody(req).then(data => {
+      shortcutService.renameShortcut(data?.oldName, data?.newName)
+        .then(result => sendJson(res, 200, result))
+        .catch(err => sendServiceError(res, err));
+    }).catch(err => sendServiceError(res, err));
+    return;
+  }
+  if (req.method === 'POST' && req.url === '/api/delete') {
+    readJsonBody(req).then(data => {
+      shortcutService.deleteShortcut(data?.name)
+        .then(result => sendJson(res, 200, result))
+        .catch(err => sendServiceError(res, err));
+    }).catch(err => sendServiceError(res, err));
+    return;
+  }
+  if (req.method === 'POST' && req.url === '/api/shutdown') {
+    sendJson(res, 200, { success: true });
     setTimeout(() => {
       console.log('Shutdown requested via client API. Exiting...');
       process.exit(0);
     }, 500);
-  } else {
-    res.writeHead(404, { 'Content-Type': 'text/plain' });
-    res.end('Not Found');
+    return;
   }
+  res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8' });
+  res.end('Not Found');
 });
 
-server.listen(PORT, () => {
-  console.log(`Shortcut Creator server is running at http://localhost:${PORT}`);
+server.listen(PORT, '127.0.0.1', () => {
+  console.log(`Shortcut Creator server is running at http://127.0.0.1:${PORT}`);
   // Open in default browser
-  spawn('cmd.exe', ['/c', `start http://localhost:${PORT}`]);
+  spawn('cmd.exe', ['/c', `start http://127.0.0.1:${PORT}`]);
   resetIdleTimer();
 });

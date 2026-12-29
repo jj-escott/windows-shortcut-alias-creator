@@ -3,11 +3,8 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="api-token" content="__SHORTCUT_API_TOKEN__">
   <title>Shortcut Creator</title>
-  <!-- Google Fonts: Inter and Outfit -->
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=Outfit:wght@400;600;700;800&display=swap" rel="stylesheet">
   
   <style>
     :root {
@@ -25,8 +22,8 @@
       --success: #10b981;
       --warning: #f59e0b;
       --error: #ef4444;
-      --font-display: 'Outfit', 'Inter', sans-serif;
-      --font-body: 'Inter', sans-serif;
+      --font-display: 'Segoe UI', 'Inter', sans-serif;
+      --font-body: 'Segoe UI', 'Inter', sans-serif;
     }
 
     * {
@@ -43,7 +40,7 @@
       min-height: 100vh;
       display: flex;
       justify-content: center;
-      align-items: center;
+      align-items: flex-start;
       overflow-x: hidden;
       position: relative;
     }
@@ -83,7 +80,7 @@
     .container {
       width: 100%;
       max-width: 640px;
-      margin: 20px;
+      margin: 20px auto;
       z-index: 10;
       perspective: 1000px;
     }
@@ -275,6 +272,11 @@
       border-color: rgba(255, 255, 255, 0.15);
       background: rgba(10, 10, 18, 0.6);
       transform: translateY(-2px);
+    }
+
+    .launcher-card:focus-visible, button:focus-visible, select:focus-visible {
+      outline: 2px solid var(--primary);
+      outline-offset: 3px;
     }
 
     .launcher-card.selected {
@@ -478,6 +480,114 @@
       font-size: 14px;
     }
 
+    .management {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 1px solid var(--card-border);
+    }
+
+    .management-header, .shortcut-item, .shortcut-actions {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .management-header {
+      margin-bottom: 14px;
+    }
+
+    .management h2 {
+      font-size: 16px;
+      font-weight: 600;
+    }
+
+    .shortcut-list {
+      display: grid;
+      gap: 10px;
+      list-style: none;
+    }
+
+    .shortcut-item {
+      align-items: flex-start;
+      padding: 14px;
+      border: 1px solid var(--card-border);
+      border-radius: 12px;
+      background: rgba(10, 10, 18, 0.35);
+    }
+
+    .shortcut-details {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+
+    .shortcut-details strong, .shortcut-details span {
+      display: block;
+    }
+
+    .shortcut-details span {
+      margin-top: 4px;
+      color: var(--text-muted);
+      font-size: 12px;
+    }
+
+    .shortcut-actions {
+      flex-shrink: 0;
+    }
+
+    .shortcut-actions button, .management-header button {
+      padding: 7px 10px;
+      border: 1px solid var(--card-border);
+      border-radius: 8px;
+      background: rgba(255, 255, 255, 0.05);
+      color: var(--text-main);
+      cursor: pointer;
+    }
+
+    .shortcut-actions button:hover, .management-header button:hover {
+      background: rgba(255, 255, 255, 0.12);
+    }
+
+    .status-message {
+      min-height: 20px;
+      margin-top: 12px;
+      color: var(--text-muted);
+      font-size: 13px;
+    }
+
+    .status-message.error {
+      color: #fca5a5;
+    }
+
+    .sr-only {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      padding: 0;
+      margin: -1px;
+      overflow: hidden;
+      clip: rect(0, 0, 0, 0);
+      white-space: nowrap;
+      border: 0;
+    }
+
+    @media (max-width: 520px) {
+      .card { padding: 24px; }
+      .launcher-grid { grid-template-columns: repeat(2, 1fr); }
+      .shortcut-item { flex-direction: column; }
+      .shortcut-actions { width: 100%; }
+      .shortcut-actions button { flex: 1; }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      *, *::before, *::after {
+        scroll-behavior: auto !important;
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+    }
+
   </style>
 </head>
 <body>
@@ -490,7 +600,7 @@
     <div class="card">
       
       <!-- Success Screen -->
-      <div id="successOverlay" class="success-overlay">
+      <div id="successOverlay" class="success-overlay" role="status" aria-live="polite">
         <div class="checkmark-circle">
           <div class="checkmark-icon">✓</div>
         </div>
@@ -517,8 +627,8 @@
             <span id="overwriteBadge" class="badge badge-warning">Overwrite Warning</span>
           </div>
           <div class="input-wrapper">
-            <input type="text" id="shortcutName" placeholder="e.g. maps, keep, docs" required autocomplete="off" autofocus>
-            <button type="button" class="input-action-btn" id="clearNameBtn" title="Clear">
+            <input type="text" id="shortcutName" placeholder="e.g. maps, keep, docs" required maxlength="64" autocomplete="off" autofocus>
+                <button type="button" class="input-action-btn" id="clearNameBtn" title="Clear" aria-label="Clear shortcut alias">
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -536,8 +646,8 @@
             <span id="clipboardBadge" class="badge badge-info" style="display:none;">Autofilled from Clipboard</span>
           </div>
           <div class="input-wrapper">
-            <input type="text" id="targetPath" placeholder="https://... or C:\Folder" required autocomplete="off">
-            <button type="button" class="input-action-btn" id="pasteBtn" title="Paste from Clipboard">
+            <input type="text" id="targetPath" placeholder="https://... or C:\Folder" required maxlength="4096" autocomplete="off">
+            <button type="button" class="input-action-btn" id="pasteBtn" title="Paste from Clipboard" aria-label="Paste from clipboard">
               <!-- Clipboard Icon -->
               <svg xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke="currentColor">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2m-3 7h3m-3 4h3m-6-4h.01M9 16h.01" />
@@ -549,12 +659,12 @@
         <!-- Launcher Option Grid -->
         <div class="form-group">
           <div class="label-container">
-            <label>Launcher / Target Executable</label>
+            <label id="launcherLabel">Launcher / Target Executable</label>
           </div>
           
-          <div class="launcher-grid">
+          <div class="launcher-grid" role="radiogroup" aria-labelledby="launcherLabel">
             <!-- Chrome Card -->
-            <div class="launcher-card selected" data-value="chrome">
+            <div class="launcher-card selected" data-value="chrome" role="radio" aria-checked="true" tabindex="0">
               <input type="radio" name="launcher" value="chrome" checked>
               <div class="launcher-icon">🌐</div>
               <div class="launcher-title">Chrome</div>
@@ -562,7 +672,7 @@
             </div>
 
             <!-- Edge Card -->
-            <div class="launcher-card" data-value="edge">
+            <div class="launcher-card" data-value="edge" role="radio" aria-checked="false" tabindex="-1">
               <input type="radio" name="launcher" value="edge">
               <div class="launcher-icon">🎨</div>
               <div class="launcher-title">Edge</div>
@@ -570,7 +680,7 @@
             </div>
 
             <!-- Direct / System Default Card -->
-            <div class="launcher-card" data-value="direct">
+            <div class="launcher-card" data-value="direct" role="radio" aria-checked="false" tabindex="-1">
               <input type="radio" name="launcher" value="direct">
               <div class="launcher-icon">📂</div>
               <div class="launcher-title">Direct Path</div>
@@ -578,7 +688,7 @@
             </div>
             
             <!-- Scanned / Saved Executables -->
-            <div class="launcher-card" data-value="existing">
+            <div class="launcher-card" data-value="existing" role="radio" aria-checked="false" tabindex="-1">
               <input type="radio" name="launcher" value="existing">
               <div class="launcher-icon">🚀</div>
               <div class="launcher-title">System App</div>
@@ -586,7 +696,7 @@
             </div>
 
             <!-- Custom Executable Card -->
-            <div class="launcher-card" data-value="custom" style="grid-column: span 2;">
+            <div class="launcher-card" data-value="custom" role="radio" aria-checked="false" tabindex="-1" style="grid-column: span 2;">
               <input type="radio" name="launcher" value="custom">
               <div class="launcher-icon">⚙️</div>
               <div class="launcher-title">Custom Executable</div>
@@ -606,7 +716,7 @@
           <!-- Custom Launcher Path Input -->
           <div id="customLauncherWrapper" class="custom-path-wrapper">
             <div class="input-wrapper">
-              <input type="text" id="customLauncherPath" placeholder="C:\Program Files\...\app.exe">
+              <input type="text" id="customLauncherPath" placeholder="C:\Program Files\...\app.exe" maxlength="4096">
             </div>
           </div>
         </div>
@@ -621,12 +731,23 @@
         </div>
 
       </form>
+
+      <section class="management" aria-labelledby="managementTitle">
+        <div class="management-header">
+          <h2 id="managementTitle">Existing Shortcuts</h2>
+          <button type="button" id="refreshShortcutsBtn">Refresh</button>
+        </div>
+        <ul id="shortcutList" class="shortcut-list" aria-label="Existing shortcuts"></ul>
+        <div id="appStatus" class="status-message" role="status" aria-live="polite"></div>
+      </section>
     </div>
   </div>
 
   <script>
+    const API_TOKEN = document.querySelector('meta[name="api-token"]').content;
     let existingAliases = [];
     let scannedLaunchers = [];
+    let lastSuggestedAlias = '';
 
     // Elements
     const form = document.getElementById('shortcutForm');
@@ -651,6 +772,20 @@
     
     const successOverlay = document.getElementById('successOverlay');
     const successMsg = document.getElementById('successMsg');
+    const shortcutList = document.getElementById('shortcutList');
+    const refreshShortcutsBtn = document.getElementById('refreshShortcutsBtn');
+    const appStatus = document.getElementById('appStatus');
+
+    async function apiFetch(url, options = {}) {
+      const headers = new Headers(options.headers || {});
+      headers.set('X-Shortcut-Token', API_TOKEN);
+      return fetch(url, { ...options, headers });
+    }
+
+    function setStatus(message, isError = false) {
+      appStatus.textContent = message;
+      appStatus.classList.toggle('error', isError);
+    }
 
     // On Load
     window.addEventListener('DOMContentLoaded', () => {
@@ -661,12 +796,16 @@
     // Fetch and populate launchers and existing shortcuts
     async function fetchLaunchersAndAliases() {
       try {
-        const response = await fetch('/api/launchers');
-        if (!response.ok) throw new Error('Failed to fetch data');
+        const response = await apiFetch('/api/launchers');
+        if (!response.ok) {
+          const error = await response.json();
+          throw new Error(error.error || 'Failed to load shortcuts.');
+        }
         const data = await response.json();
         
         existingAliases = data.existingAliases || [];
         scannedLaunchers = data.launchers || [];
+        renderShortcuts(data.shortcuts || []);
 
         // Exclude Chrome and Edge from "Other/System" options to avoid duplication
         const filterPaths = [
@@ -678,7 +817,14 @@
           !filterPaths.includes(l.path.toLowerCase())
         );
 
-        // Populate system launchers select
+        existingLaunchersSelect.replaceChildren();
+        const placeholder = document.createElement('option');
+        placeholder.value = '';
+        placeholder.disabled = true;
+        placeholder.selected = true;
+        placeholder.textContent = 'Select a launcher found in your shortcuts...';
+        existingLaunchersSelect.appendChild(placeholder);
+
         filteredLaunchers.forEach(l => {
           const opt = document.createElement('option');
           opt.value = l.path;
@@ -686,26 +832,154 @@
           existingLaunchersSelect.appendChild(opt);
         });
 
-        // If no extra launchers found, disable or remove the launcher card
-        if (filteredLaunchers.length === 0) {
-          const systemCard = document.querySelector('.launcher-card[data-value="existing"]');
-          if (systemCard) {
-            systemCard.style.opacity = '0.4';
-            systemCard.style.pointerEvents = 'none';
-            systemCard.title = 'No other launchers found in existing shortcuts';
-          }
+        const systemCard = document.querySelector('.launcher-card[data-value="existing"]');
+        if (systemCard) {
+          const unavailable = filteredLaunchers.length === 0;
+          systemCard.style.opacity = unavailable ? '0.4' : '';
+          systemCard.style.pointerEvents = unavailable ? 'none' : '';
+          systemCard.setAttribute('aria-disabled', String(unavailable));
+          systemCard.tabIndex = unavailable ? -1 : 0;
+          systemCard.title = unavailable ? 'No other launchers found in existing shortcuts' : '';
         }
+        return true;
       } catch (err) {
         console.error('Error fetching launchers:', err);
+        setStatus(`Could not load shortcuts: ${err.message}`, true);
+        return false;
+      }
+    }
+
+    function renderShortcuts(shortcuts) {
+      shortcutList.replaceChildren();
+      if (shortcuts.length === 0) {
+        const empty = document.createElement('li');
+        empty.className = 'status-message';
+        empty.textContent = 'No shortcuts found yet.';
+        shortcutList.appendChild(empty);
+        return;
+      }
+
+      shortcuts.forEach(shortcut => {
+        const item = document.createElement('li');
+        item.className = 'shortcut-item';
+        const details = document.createElement('div');
+        details.className = 'shortcut-details';
+        const name = document.createElement('strong');
+        name.textContent = shortcut.name;
+        const target = document.createElement('span');
+        target.textContent = shortcut.arguments
+          ? `${shortcut.target} ${shortcut.arguments}`
+          : shortcut.target || '(No target)';
+        details.append(name, target);
+
+        const actions = document.createElement('div');
+        actions.className = 'shortcut-actions';
+        const editButton = document.createElement('button');
+        editButton.type = 'button';
+        editButton.textContent = 'Edit';
+        editButton.setAttribute('aria-label', `Edit ${shortcut.name}`);
+        editButton.addEventListener('click', () => editShortcut(shortcut));
+        const renameButton = document.createElement('button');
+        renameButton.type = 'button';
+        renameButton.textContent = 'Rename';
+        renameButton.setAttribute('aria-label', `Rename ${shortcut.name}`);
+        renameButton.addEventListener('click', () => renameShortcut(shortcut));
+        const deleteButton = document.createElement('button');
+        deleteButton.type = 'button';
+        deleteButton.textContent = 'Delete';
+        deleteButton.setAttribute('aria-label', `Delete ${shortcut.name}`);
+        deleteButton.addEventListener('click', () => deleteShortcut(shortcut));
+        actions.append(editButton, renameButton, deleteButton);
+        item.append(details, actions);
+        shortcutList.appendChild(item);
+      });
+    }
+
+    async function refreshShortcuts() {
+      refreshShortcutsBtn.disabled = true;
+      try {
+        if (await fetchLaunchersAndAliases()) setStatus('Shortcut list refreshed.');
+      } finally {
+        refreshShortcutsBtn.disabled = false;
+      }
+    }
+
+    function editShortcut(shortcut) {
+      const alias = shortcut.name.replace(/\.lnk$/i, '');
+      shortcutNameInput.value = alias.toLowerCase();
+      targetPathInput.value = shortcut.arguments || shortcut.target;
+      if (shortcut.arguments) {
+        const target = shortcut.target.toLowerCase();
+        if (target.endsWith('\\chrome.exe')) {
+          selectLauncher('chrome');
+        } else if (target.endsWith('\\msedge.exe')) {
+          selectLauncher('edge');
+        } else {
+          selectLauncher('custom');
+          customLauncherPath.value = shortcut.target;
+        }
+      } else {
+        selectLauncher('direct');
+      }
+      checkAliasConflict(alias);
+      shortcutNameInput.focus();
+      setStatus(`Editing ${shortcut.name}; saving requires overwrite confirmation.`);
+    }
+
+    async function renameShortcut(shortcut) {
+      const oldAlias = shortcut.name.replace(/\.lnk$/i, '');
+      const newAlias = window.prompt('New shortcut alias:', oldAlias);
+      if (newAlias === null) return;
+      try {
+        const response = await apiFetch('/api/rename', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ oldName: shortcut.name, newName: newAlias })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not rename shortcut.');
+        const refreshed = await fetchLaunchersAndAliases();
+        setStatus(refreshed
+          ? `Renamed to ${newAlias.trim().replace(/\.lnk$/i, '')}.lnk.`
+          : 'Shortcut renamed, but the list could not be refreshed.',
+        !refreshed);
+      } catch (err) {
+        setStatus(err.message, true);
+      }
+    }
+
+    async function deleteShortcut(shortcut) {
+      if (!window.confirm(`Delete "${shortcut.name}"? This cannot be undone.`)) return;
+      try {
+        const response = await apiFetch('/api/delete', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name: shortcut.name })
+        });
+        const data = await response.json();
+        if (!response.ok) throw new Error(data.error || 'Could not delete shortcut.');
+        const refreshed = await fetchLaunchersAndAliases();
+        setStatus(refreshed
+          ? `Deleted ${shortcut.name}.`
+          : 'Shortcut deleted, but the list could not be refreshed.',
+        !refreshed);
+      } catch (err) {
+        setStatus(err.message, true);
       }
     }
 
     // Helper to programmatically select a launcher card and sync UI state
     function selectLauncher(val) {
       const card = document.querySelector(`.launcher-card[data-value="${val}"]`);
-      if (!card) return;
-      launcherCards.forEach(c => c.classList.remove('selected'));
+      if (!card || card.getAttribute('aria-disabled') === 'true') return;
+      launcherCards.forEach(c => {
+        c.classList.remove('selected');
+        c.setAttribute('aria-checked', 'false');
+        c.tabIndex = -1;
+      });
       card.classList.add('selected');
+      card.setAttribute('aria-checked', 'true');
+      card.tabIndex = 0;
       const radio = card.querySelector('input[type="radio"]');
       if (radio) radio.checked = true;
 
@@ -728,15 +1002,53 @@
     // Detect whether clipboard text is a URL or local/UNC file/folder path
     function classifyTarget(text) {
       const trimmed = (text || '').trim();
-      const isUrl = /^(https?|ftp):\/\/[^\s/$.?#].[^\s]*$/i.test(trimmed);
-      const isFilePath = /^[a-zA-Z]:\\[^\/:\*\?"<>\|]*$/.test(trimmed) || trimmed.startsWith('\\\\');
+      let isUrl = false;
+      try {
+        const url = new URL(trimmed);
+        isUrl = ['http:', 'https:', 'ftp:'].includes(url.protocol) && Boolean(url.hostname);
+      } catch {}
+      const isDrivePath = /^[a-z]:\\/i.test(trimmed) &&
+        !/[<>:"|?*\u0000-\u001f]/.test(trimmed.slice(3));
+      const isUncPath = /^\\\\[^\\]+\\[^\\]+(?:\\[^<>:"|?*\u0000-\u001f]*)*\\?$/.test(trimmed);
+      const isFilePath = isDrivePath || isUncPath;
       return { trimmed, isUrl, isFilePath };
     }
+
+    function applyDetectedTarget(text, isUrl, isFilePath) {
+      if (isUrl) {
+        selectLauncher('chrome');
+        try {
+          const hostname = new URL(text).hostname.replace(/^www\./i, '');
+          const alias = hostname.split('.')[0].toLowerCase().replace(/[^a-z0-9._-]/g, '');
+          if (alias && (!shortcutNameInput.value || shortcutNameInput.value === lastSuggestedAlias)) {
+            shortcutNameInput.value = alias;
+            lastSuggestedAlias = alias;
+            checkAliasConflict(alias);
+          }
+        } catch {}
+      } else if (isFilePath) {
+        selectLauncher('direct');
+        const normalized = text.replace(/[\\/]+$/, '');
+        const pathParts = normalized.split('\\');
+        const folderName = pathParts[pathParts.length - 1] || pathParts[pathParts.length - 2];
+        const alias = (folderName || '').toLowerCase().replace(/[^a-z0-9._-]/g, '');
+        if (alias && (!shortcutNameInput.value || shortcutNameInput.value === lastSuggestedAlias)) {
+          shortcutNameInput.value = alias;
+          lastSuggestedAlias = alias;
+          checkAliasConflict(alias);
+        }
+      }
+    }
+
+    targetPathInput.addEventListener('input', () => {
+      const { trimmed, isUrl, isFilePath } = classifyTarget(targetPathInput.value);
+      if (trimmed && (isUrl || isFilePath)) applyDetectedTarget(trimmed, isUrl, isFilePath);
+    });
 
     // Auto-detect & auto-populate URL/Path from clipboard
     async function fetchClipboard() {
       try {
-        const response = await fetch('/api/clipboard');
+        const response = await apiFetch('/api/clipboard');
         if (!response.ok) throw new Error();
         const data = await response.json();
         const { trimmed: text, isUrl, isFilePath } = classifyTarget(data.text);
@@ -744,29 +1056,7 @@
         if (text && (isUrl || isFilePath)) {
           targetPathInput.value = text;
           clipboardBadge.style.display = 'inline-block';
-          
-          if (isUrl) {
-            selectLauncher('chrome');
-            // Try to infer a nice short name for the URL
-            try {
-              const url = new URL(text);
-              let hostname = url.hostname.replace('www.', '');
-              let namePart = hostname.split('.')[0];
-              if (namePart && namePart.length > 1) {
-                shortcutNameInput.value = namePart.toLowerCase();
-                checkAliasConflict(namePart.toLowerCase());
-              }
-            } catch(e) {}
-          } else if (isFilePath) {
-            selectLauncher('direct');
-            // Get folder or file name
-            const parts = text.split('\\');
-            const folderName = parts[parts.length - 1] || parts[parts.length - 2];
-            if (folderName) {
-              shortcutNameInput.value = folderName.toLowerCase();
-              checkAliasConflict(folderName.toLowerCase());
-            }
-          }
+          applyDetectedTarget(text, isUrl, isFilePath);
         }
       } catch (err) {
         console.error('Failed to auto-paste clipboard:', err);
@@ -776,29 +1066,27 @@
     // Clipboard manual paste button
     pasteBtn.addEventListener('click', async () => {
       try {
-        const response = await fetch('/api/clipboard');
+        const response = await apiFetch('/api/clipboard');
+        if (!response.ok) throw new Error('Clipboard service returned an error.');
         const data = await response.json();
         if (data.text) {
           const { trimmed, isUrl, isFilePath } = classifyTarget(data.text);
           targetPathInput.value = trimmed;
           clipboardBadge.style.display = 'inline-block';
           clipboardBadge.textContent = 'Pasted from Clipboard';
-          if (isFilePath) {
-            selectLauncher('direct');
-          } else if (isUrl) {
-            selectLauncher('chrome');
-          }
+          applyDetectedTarget(trimmed, isUrl, isFilePath);
         }
-      } catch(e) {
-        alert('Could not read clipboard from backend.');
+      } catch (err) {
+        setStatus(`Could not read clipboard: ${err.message}`, true);
       }
     });
 
     // Check alias conflict in real-time
     shortcutNameInput.addEventListener('input', (e) => {
       // Sanitize input (alphanumeric and hyphens/underscores/dots only, convert to lowercase)
-      let cleaned = e.target.value.toLowerCase().replace(/[^a-z0-9\-_.]/g, '');
+      let cleaned = e.target.value.toLowerCase().replace(/\.lnk$/i, '').replace(/[^a-z0-9\-_.]/g, '');
       e.target.value = cleaned;
+      if (cleaned !== lastSuggestedAlias) lastSuggestedAlias = '';
       checkAliasConflict(cleaned);
     });
 
@@ -815,6 +1103,7 @@
 
     clearNameBtn.addEventListener('click', () => {
       shortcutNameInput.value = '';
+      lastSuggestedAlias = '';
       checkAliasConflict('');
       shortcutNameInput.focus();
     });
@@ -824,22 +1113,53 @@
       card.addEventListener('click', () => {
         selectLauncher(card.dataset.value);
       });
+      card.addEventListener('keydown', event => {
+        if (event.key === ' ' || event.key === 'Enter') {
+          event.preventDefault();
+          selectLauncher(card.dataset.value);
+          return;
+        }
+        if (!['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return;
+        event.preventDefault();
+        const availableCards = [...launcherCards].filter(item => item.getAttribute('aria-disabled') !== 'true');
+        const currentIndex = availableCards.indexOf(card);
+        let nextIndex = currentIndex;
+        if (event.key === 'Home') nextIndex = 0;
+        else if (event.key === 'End') nextIndex = availableCards.length - 1;
+        else if (event.key === 'ArrowRight' || event.key === 'ArrowDown') {
+          nextIndex = (currentIndex + 1) % availableCards.length;
+        } else {
+          nextIndex = (currentIndex - 1 + availableCards.length) % availableCards.length;
+        }
+        const nextCard = availableCards[nextIndex];
+        selectLauncher(nextCard.dataset.value);
+        nextCard.focus();
+      });
     });
+
+    refreshShortcutsBtn.addEventListener('click', refreshShortcuts);
 
     // Shutdown/Cancel logic
     cancelBtn.addEventListener('click', async () => {
       try {
-        await fetch('/api/shutdown', { method: 'POST' });
-      } catch(e) {}
+        await apiFetch('/api/shutdown', { method: 'POST' });
+      } catch {}
       window.close();
-      document.body.innerHTML = '<div style="text-align:center; margin-top:20vh; font-family:sans-serif; color:#9ca3af;"><h2>Utility Closed</h2><p>You can close this browser tab.</p></div>';
+      const notice = document.createElement('main');
+      notice.style.cssText = 'text-align:center; margin-top:20vh; font-family:sans-serif; color:#9ca3af;';
+      const heading = document.createElement('h2');
+      heading.textContent = 'Utility Closed';
+      const message = document.createElement('p');
+      message.textContent = 'You can close this browser tab.';
+      notice.append(heading, message);
+      document.body.replaceChildren(notice);
     });
 
     // Form submission logic
     form.addEventListener('submit', async (e) => {
       e.preventDefault();
       
-      const name = shortcutNameInput.value.trim();
+      const name = shortcutNameInput.value.trim().replace(/\.lnk$/i, '');
       const target = targetPathInput.value.trim();
       
       const selectedRadio = document.querySelector('input[name="launcher"]:checked');
@@ -852,7 +1172,7 @@
         finalLauncher = 'custom';
         customPath = existingLaunchersSelect.value;
         if (!customPath) {
-          alert('Please select a system launcher from the dropdown list.');
+          setStatus('Please select a system launcher from the dropdown list.', true);
           existingLaunchersSelect.focus();
           return;
         }
@@ -860,11 +1180,14 @@
         finalLauncher = 'custom';
         customPath = customLauncherPath.value.trim();
         if (!customPath) {
-          alert('Please enter a custom launcher executable path.');
+          setStatus('Please enter a custom launcher executable path.', true);
           customLauncherPath.focus();
           return;
         }
       }
+
+      const overwrite = existingAliases.includes(name.toLowerCase());
+      if (overwrite && !window.confirm(`"${name}.lnk" already exists. Overwrite it?`)) return;
       
       // Disable buttons and show loading spinner
       createBtn.disabled = true;
@@ -872,18 +1195,40 @@
       createSpinner.style.display = 'inline-block';
       
       try {
-        const response = await fetch('/api/create', {
+        let response = await apiFetch('/api/create', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             name: name,
             target: target,
             launcher: finalLauncher,
-            customLauncher: customPath
+            customLauncher: customPath,
+            overwrite
           })
         });
         
-        const data = await response.json();
+        let data = await response.json();
+        if (response.status === 409 && data.requiresOverwrite) {
+          if (!window.confirm(`"${name}.lnk" was created elsewhere. Overwrite it?`)) {
+            setStatus('Overwrite cancelled.');
+            createBtn.disabled = false;
+            cancelBtn.disabled = false;
+            createSpinner.style.display = 'none';
+            return;
+          }
+          response = await apiFetch('/api/create', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              name,
+              target,
+              launcher: finalLauncher,
+              customLauncher: customPath,
+              overwrite: true
+            })
+          });
+          data = await response.json();
+        }
         
         if (response.ok && data.success) {
           // Play success state
@@ -892,19 +1237,31 @@
           
           setTimeout(() => {
             window.close();
-            // Fallback content in case window.close is blocked by browser security
-            document.body.innerHTML = `<div style="text-align:center; margin-top:20vh; font-family:sans-serif; color:#34d399;"><h2>✓ Shortcut Created!</h2><p>Saved to C:\\_LOCALdata\\shortcuts\\${name}.lnk</p><p style="color:#9ca3af; margin-top:10px;">You can now close this browser tab.</p></div>`;
+            const notice = document.createElement('main');
+            notice.style.cssText = 'text-align:center; margin-top:20vh; font-family:sans-serif; color:#34d399;';
+            const heading = document.createElement('h2');
+            heading.textContent = 'Shortcut Created!';
+            const saved = document.createElement('p');
+            saved.textContent = `Saved to C:\\_LOCALdata\\shortcuts\\${name}.lnk`;
+            const message = document.createElement('p');
+            message.style.cssText = 'color:#9ca3af; margin-top:10px;';
+            message.textContent = 'You can now close this browser tab.';
+            notice.append(heading, saved, message);
+            document.body.replaceChildren(notice);
           }, 1500);
         } else {
           throw new Error(data.error || 'Server error creating shortcut.');
         }
       } catch (err) {
-        alert('Error: ' + err.message);
+        setStatus(`Error: ${err.message}`, true);
         createBtn.disabled = false;
         cancelBtn.disabled = false;
         createSpinner.style.display = 'none';
       }
     });
+
+    shortcutNameInput.addEventListener('input', () => setStatus(''));
+    targetPathInput.addEventListener('input', () => setStatus(''));
   </script>
 </body>
 </html>
