@@ -1009,7 +1009,7 @@
       } catch {}
       const isDrivePath = /^[a-z]:\\/i.test(trimmed) &&
         !/[<>:"|?*\u0000-\u001f]/.test(trimmed.slice(3));
-      const isUncPath = /^\\\\[^\\]+\\[^\\]+(?:\\[^<>:"|?*\u0000-\u001f]*)*\\?$/.test(trimmed);
+      const isUncPath = /^\\\\[^\\]+\\[^\\]+(?:\\[^<>:"|?*\u0000-\u001f]+)*\\?$/.test(trimmed);
       const isFilePath = isDrivePath || isUncPath;
       return { trimmed, isUrl, isFilePath };
     }
